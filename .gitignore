@@ -25,3 +25,6 @@ pnpm-debug.log*
 
 # design explorations, not part of the site
 explorations/
+
+# editor settings
+.vscode/
