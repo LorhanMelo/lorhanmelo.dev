@@ -1,0 +1,38 @@
+---
+import { getRelativeLocaleUrl } from 'astro:i18n';
+import { locales, type Locale } from '../data/site';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const langUrls = Object.fromEntries(locales.map((l) => [l, getRelativeLocaleUrl(l)]));
+---
+
+<div class="term" data-mode-panel="terminal" data-locale={locale} data-lang-urls={JSON.stringify(langUrls)}>
+  <div class="out" data-out aria-live="polite"></div>
+  <label class="prompt">
+    <span class="ps">guest@lorhan:~$</span>
+    <input
+      data-in
+      type="text"
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+      aria-label="command"
+      maxlength="200"
+    />
+  </label>
+</div>
+
+<script>
+  import { startTerminal } from '../scripts/terminal';
+  import type { Locale } from '../data/site';
+
+  const root = document.querySelector<HTMLElement>('.term')!;
+  startTerminal({
+    root,
+    locale: root.dataset.locale as Locale,
+    langUrls: JSON.parse(root.dataset.langUrls!),
+  });
+</script>

@@ -1,0 +1,78 @@
+---
+import '../styles/global.css';
+import { getAbsoluteLocaleUrl, getRelativeLocaleUrl } from 'astro:i18n';
+import { content, locales, type Locale } from '../data/site';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const text = content[locale];
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const short = (l: Locale) => l.split('-')[0];
+---
+
+<!doctype html>
+<html lang={text.htmlLang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta name="description" content={text.description} />
+    <link rel="icon" type="image/svg+xml" href={`${import.meta.env.BASE_URL.replace(/\/?$/, '/')}favicon.svg`} />
+    {locales.map((l) => (
+      <link rel="alternate" hreflang={content[l].htmlLang} href={getAbsoluteLocaleUrl(l)} />
+    ))}
+    <link rel="alternate" hreflang="x-default" href={getAbsoluteLocaleUrl('en')} />
+    <link rel="canonical" href={canonical} />
+    <link rel="sitemap" href={`${import.meta.env.BASE_URL.replace(/\/?$/, '/')}sitemap-index.xml`} />
+    <title>{text.title}</title>
+    <script is:inline>
+      // Runs before first paint so the wrong mode never flashes. The hash wins over the saved
+      // choice, so a /#terminal link always opens the terminal.
+      (() => {
+        const modes = ['ascii', 'terminal'];
+        const hash = location.hash.slice(1);
+        let saved = null;
+        try {
+          saved = localStorage.getItem('mode');
+        } catch {
+          // storage blocked, use the default
+        }
+        document.documentElement.dataset.mode = modes.includes(hash) ? hash : modes.includes(saved) ? saved : 'ascii';
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="bar">
+      <span class="brand">lorhanmelo.dev</span>
+      <div class="controls">
+        <nav class="langs" aria-label="language">
+          {locales.map((l) => (
+            <a
+              href={getRelativeLocaleUrl(l)}
+              hreflang={content[l].htmlLang}
+              aria-current={l === locale ? 'true' : undefined}
+            >
+              {short(l)}
+            </a>
+          ))}
+        </nav>
+        <nav class="modes" aria-label="display mode">
+          <button type="button" data-set-mode="ascii">
+            ascii
+          </button>
+          <button type="button" data-set-mode="terminal">
+            terminal
+          </button>
+        </nav>
+      </div>
+    </header>
+    <slot />
+    <script>
+      import { initModes } from '../scripts/modes';
+      initModes();
+    </script>
+  </body>
+</html>

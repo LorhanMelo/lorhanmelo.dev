@@ -1,0 +1,137 @@
+---
+import { profile, content, type Locale } from '../data/site';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const { sections, links, elsewhere, hint, hintTouch, footer } = content[locale];
+const pad = (n: number) => String(n).padStart(2, '0');
+const firstPiece = sections.find((s) => s.likes)?.likes?.[0].pieces[0];
+---
+
+<div class="ascii" data-mode-panel="ascii" data-locale={locale}>
+  <div class="stage" title="click for another one">
+    <p class="caption" aria-live="polite">
+      {firstPiece?.caption}
+    </p>
+    <p class="hint">
+      <span class="for-mouse">{hint}</span>
+      <span class="for-touch">{hintTouch}</span>
+    </p>
+  </div>
+
+  <main>
+    <h1 data-scramble>{profile.name}</h1>
+    <p class="status">
+      <span class="dot">●</span> <span class="clock">{profile.place}</span>
+    </p>
+
+    {sections.map((s, i) => (
+      <section id={s.id}>
+        <h2>
+          <span class="n">{pad(i + 1)}</span>
+          <span data-scramble>{s.title}</span>
+        </h2>
+        {s.paragraphs?.map((p) => (
+          <p set:html={p} />
+        ))}
+        {s.likes && (
+          <ul class="likes" data-likes>
+            {s.likes.map((like, j) => (
+              <li>
+                <button type="button" data-like aria-current={j === 0 ? 'true' : 'false'}>
+                  {like.text}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    ))}
+
+    <section id="elsewhere">
+      <h2>
+        <span class="n">{pad(sections.length + 1)}</span>
+        <span data-scramble>{elsewhere}</span>
+      </h2>
+      <ul class="links">
+        {links.map((l) => (
+          <li>
+            {l.href ? <a href={l.href}>{l.label}</a> : l.label} <span class="note">— {l.note}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <footer>{footer}</footer>
+  </main>
+</div>
+
+<script>
+  import { startClock } from '../scripts/status';
+  import { scrambleOnView } from '../scripts/scramble';
+  import { currentMode } from '../scripts/modes';
+  import { startLikes } from '../scripts/likes';
+  import { content, type Locale, type Piece } from '../data/site';
+  import type { Stage } from '../scripts/stage';
+
+  const root = document.querySelector<HTMLElement>('.ascii')!;
+  const stageEl = root.querySelector<HTMLElement>('.stage')!;
+  const caption = root.querySelector<HTMLElement>('.stage .caption')!;
+  const text = content[root.dataset.locale as Locale];
+  startClock(root.querySelector('.clock')!, text);
+
+  // the likes list drives the stage: each turn shows that item's model
+  let stage: Stage | null = null;
+  const show = (piece: Piece) => {
+    caption.textContent = piece.caption;
+    try {
+      stage?.show(piece.model);
+    } catch (err) {
+      // a broken model shouldn't stop the list
+      console.warn('[ascii] model failed', piece.model, err);
+    }
+  };
+  const likes = startLikes(
+    root.querySelector<HTMLElement>('[data-likes]')!,
+    text.sections.find((s) => s.likes)!.likes!,
+    show,
+  );
+
+  // three.js is imported on first use, so someone who only uses the terminal never downloads it.
+  let stopScramble: (() => void) | null = null;
+  let loading = false;
+
+  async function start() {
+    stopScramble ??= scrambleOnView(root.querySelectorAll<HTMLElement>('[data-scramble]'));
+    if (stage || loading) return;
+    loading = true;
+    try {
+      const { startStage } = await import('../scripts/stage');
+      if (currentMode() !== 'ascii' || stage) return;
+      // on phones the stage is a short strip, so bring the camera closer
+      stage = startStage(stageEl, () => likes.reroll(), { distance: innerWidth <= 900 ? 7 : 9 });
+      show(likes.current());
+    } catch (err) {
+      // no WebGL or the chunk failed to load: the page still works, the stage stays empty
+      stage = null;
+      stageEl.classList.add('no-3d');
+      console.warn('[ascii] stage failed', err);
+    } finally {
+      loading = false;
+    }
+  }
+
+  function stop() {
+    try {
+      stage?.stop();
+    } catch {
+      // being torn down anyway
+    }
+    stage = null;
+  }
+
+  addEventListener('modechange', (e) => ((e as CustomEvent).detail === 'ascii' ? start() : stop()));
+  if (currentMode() === 'ascii') start();
+</script>
