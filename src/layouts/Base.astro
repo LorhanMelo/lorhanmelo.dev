@@ -10,6 +10,9 @@ const { locale } = Astro.props;
 const text = content[locale];
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const short = (l: Locale) => l.split('-')[0];
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const ogImage = new URL(`${base}og.png`, Astro.site);
+const ogLocale = { en: 'en_US', 'pt-br': 'pt_BR' } satisfies Record<Locale, string>;
 ---
 
 <!doctype html>
@@ -28,6 +31,21 @@ const short = (l: Locale) => l.split('-')[0];
     <link rel="canonical" href={canonical} />
     <link rel="sitemap" href={`${import.meta.env.BASE_URL.replace(/\/?$/, '/')}sitemap-index.xml`} />
     <title>{text.title}</title>
+    <!-- link previews (LinkedIn, WhatsApp, Slack, X) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="lorhanmelo.dev" />
+    <meta property="og:title" content={text.title} />
+    <meta property="og:description" content={text.description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={ogLocale[locale]} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="lorhan melo, security & compliance engineer, next to an ascii drawing of a dachshund"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
     <script is:inline>
       // Runs before first paint so the wrong mode never flashes. The hash wins over the saved
       // choice, so a /#terminal link always opens the terminal.
