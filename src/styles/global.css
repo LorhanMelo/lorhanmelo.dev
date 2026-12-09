@@ -122,8 +122,13 @@ a:hover {
   top: 0;
   height: 100vh;
   overflow: hidden;
-  cursor: pointer;
   user-select: none;
+}
+.ascii .stage-view {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: pointer;
 }
 /* AsciiEffect sizes its own characters to cover the stage; this only sets their color. */
 .ascii .ascii-canvas {
@@ -150,7 +155,7 @@ a:hover {
   color: var(--dim);
   font-size: 11px;
 }
-.ascii .stage.no-3d {
+.ascii .stage.no-3d .stage-view {
   cursor: default;
 }
 .ascii .stage.no-3d .hint {
@@ -224,15 +229,16 @@ a:hover {
   background: none;
   border: 0;
   cursor: pointer;
-  padding: 3px 8px;
+  padding: 3px 8px 3px calc(8px + 2ch);
   margin-left: -8px;
   transition:
     color 0.2s,
     background 0.2s;
 }
+/* the marker hangs in the left padding, so a wrapped second line lines up with the first */
 .likes button::before {
-  content: '  ';
-  white-space: pre;
+  position: absolute;
+  left: 8px;
 }
 .likes button[aria-current='true'] {
   color: var(--bg);
@@ -264,16 +270,37 @@ a:hover {
   }
 }
 
+/* Phones: one column. The script moves the stage into the "things I'm into" section, where it
+   becomes a framed box with the caption underneath instead of on top of the model. */
 @media (max-width: 820px) {
   .ascii {
     grid-template-columns: 1fr;
   }
-  .ascii .stage {
-    position: relative;
-    height: 52vh;
-  }
   .ascii main {
-    padding: 2vh 6vw 8vh;
+    padding: 76px 20px 10vh;
+    max-width: none;
+  }
+  .ascii .stage {
+    position: static;
+    height: auto;
+    overflow: visible;
+    margin: 0.2em 0 1.2em;
+  }
+  .ascii .stage-view {
+    position: relative;
+    height: min(70vw, 320px);
+    border: 1px dashed #2c2c29;
+  }
+  .ascii .stage .caption,
+  .ascii .stage .hint {
+    position: static;
+    margin: 0.5em 0 0;
+  }
+  .ascii .stage .hint {
+    margin-top: 0.15em;
+  }
+  .ascii .stage.no-3d {
+    display: none;
   }
 }
 

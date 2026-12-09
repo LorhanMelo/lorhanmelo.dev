@@ -11,7 +11,8 @@ const firstPiece = sections.find((s) => s.likes)?.likes?.[0].pieces[0];
 ---
 
 <div class="ascii" data-mode-panel="ascii" data-locale={locale}>
-  <div class="stage" title="click for another one">
+  <div class="stage">
+    <div class="stage-view"></div>
     <p class="caption" aria-live="polite">
       {firstPiece?.caption}
     </p>
@@ -78,9 +79,23 @@ const firstPiece = sections.find((s) => s.likes)?.likes?.[0].pieces[0];
 
   const root = document.querySelector<HTMLElement>('.ascii')!;
   const stageEl = root.querySelector<HTMLElement>('.stage')!;
+  const viewEl = stageEl.querySelector<HTMLElement>('.stage-view')!;
   const caption = root.querySelector<HTMLElement>('.stage .caption')!;
   const text = content[root.dataset.locale as Locale];
   startClock(root.querySelector('.clock')!, text);
+
+  // On phones the stage sits inside "things I'm into", right above the list it illustrates,
+  // instead of at the top of the page where it scrolls away before the list is reached.
+  const phone = matchMedia('(max-width: 820px)');
+  const listEl = root.querySelector<HTMLElement>('[data-likes]')!;
+  const desktopSpot = stageEl.nextElementSibling!;
+  const placeStage = () => {
+    if (phone.matches) listEl.before(stageEl);
+    else root.insertBefore(stageEl, desktopSpot);
+    dispatchEvent(new Event('resize')); // the stage sizes itself on resize
+  };
+  phone.addEventListener('change', placeStage);
+  placeStage();
 
   // the likes list drives the stage: each turn shows that item's model
   let stage: Stage | null = null;
@@ -110,8 +125,8 @@ const firstPiece = sections.find((s) => s.likes)?.likes?.[0].pieces[0];
     try {
       const { startStage } = await import('../scripts/stage');
       if (currentMode() !== 'ascii' || stage) return;
-      // on phones the stage is a short strip, so bring the camera closer
-      stage = startStage(stageEl, () => likes.reroll(), { distance: innerWidth <= 900 ? 7 : 9 });
+      // on phones the view is a short box, so bring the camera closer
+      stage = startStage(viewEl, () => likes.reroll(), { distance: phone.matches ? 6.2 : 9 });
       show(likes.current());
     } catch (err) {
       // no WebGL or the chunk failed to load: the page still works, the stage stays empty
