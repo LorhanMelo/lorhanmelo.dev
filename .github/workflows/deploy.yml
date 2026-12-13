@@ -53,7 +53,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
   # Cloudflare sits in front of GitHub Pages and keeps pages for a day, so it would go on serving
   # the previous build until that day runs out. Purging makes the next visitor fetch the new one.
